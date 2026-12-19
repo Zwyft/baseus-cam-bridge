@@ -1,13 +1,55 @@
+# Baseus X1 Pro Dual profile for baseus-cam-bridge.
+#
+# Linux host only: host networking lets the bridge reach the cameras on the LAN
+# and serves RTSP, HLS, WebRTC and the control API directly.
+#
+# First run:
+#   cp .env.example .env
+#   # fill BASEUS_ACCOUNT, BASEUS_PASSWORD and BASEUS_CONTROL_TOKEN
+#   docker compose up -d --build
+#
+# The values below are the defaults that worked for the X1 Pro Dual. Override
+# any of them in .env without editing this file.
 services:
   baseus-cam-bridge:
     build: .
-    image: ghcr.io/pickeld/baseus-cam-bridge:latest
+    image: baseus-cam-bridge:x1-pro-dual
     container_name: baseus-cam-bridge
-    # Host networking is required so the bridge can reach your cameras' LAN P2P
-    # (UDP) ports and so RTSP/HLS/WebRTC are directly reachable. Linux only.
     network_mode: host
-    env_file: .env
     restart: unless-stopped
-    # tmpfs keeps the generated credentials file off disk.
+    env_file: .env
+    environment:
+      - BASEUS_TRANSPORT=${BASEUS_TRANSPORT:-cloud}
+      - BASEUS_HOST_MAP=${BASEUS_HOST_MAP:-}
+      - BASEUS_PPCS_TIMEOUT=${BASEUS_PPCS_TIMEOUT:-45}
+      - BASEUS_PPCS_POST_WAKE=${BASEUS_PPCS_POST_WAKE:-30}
+      - BASEUS_PPCS_ATTEMPTS=${BASEUS_PPCS_ATTEMPTS:-2}
+      - BASEUS_PPCS_RETRY_DELAY=${BASEUS_PPCS_RETRY_DELAY:-1}
+      - BASEUS_START_TIMEOUT=${BASEUS_START_TIMEOUT:-300}
+      - BASEUS_FIRST_FRAME_SEC=${BASEUS_FIRST_FRAME_SEC:-8}
+      - BASEUS_HEARTBEAT_SEC=${BASEUS_HEARTBEAT_SEC:-0.5}
+      - BASEUS_KEEPALIVE_SEC=${BASEUS_KEEPALIVE_SEC:-10}
+      - BASEUS_KEEPALIVE_DURATION=${BASEUS_KEEPALIVE_DURATION:-60}
+      - BASEUS_REBOOT_WAIT_SEC=${BASEUS_REBOOT_WAIT_SEC:-30}
+      - BASEUS_REBOOT_ON_FAIL=${BASEUS_REBOOT_ON_FAIL:-0}
+      - BASEUS_CLOSE_AFTER=${BASEUS_CLOSE_AFTER:-300}
+      - BASEUS_STILL_PORT=${BASEUS_STILL_PORT:-8098}
+      - BASEUS_STILL_BIND=${BASEUS_STILL_BIND:-127.0.0.1}
+      - BASEUS_LOOP_AFTER=${BASEUS_LOOP_AFTER:-1.0}
+      - BASEUS_FRAMERATE=${BASEUS_FRAMERATE:-25}
+      - BASEUS_REPLAY_CACHE_MAX_AGE=${BASEUS_REPLAY_CACHE_MAX_AGE:-1800}
+      - BASEUS_CONTROL_PORT=${BASEUS_CONTROL_PORT:-18097}
+      - BASEUS_CONTROL_BIND=${BASEUS_CONTROL_BIND:-0.0.0.0}
+      - BASEUS_ENV_WATCH=/baseus-env
+    volumes:
+      # The bridge watches this file and exits when it changes, so the restart
+      # policy reloads it. It is also where Ring Off's setup wizard writes the
+      # Baseus account.
+      - ./.env:/baseus-env:ro
     tmpfs:
       - /run/baseus:mode=700
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

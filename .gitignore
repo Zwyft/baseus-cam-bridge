@@ -9,13 +9,16 @@ run/
 
 # Local media captures
 *.h264
-*.h265
+*.265
 *.mp4
 *.jpg
+*.pcap
 
 # Python
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
 .venv/
 venv/
 *.egg-info/
